@@ -1,0 +1,132 @@
+
+import sys
+from abc import ABC, abstractmethod
+
+from PyQt6.QtWidgets import (
+    QApplication, QMainWindow, QWidget, QLabel,
+    QPushButton, QVBoxLayout, QMessageBox
+)
+
+
+class Channel(ABC):
+    @abstractmethod
+    def send(self, title: str, text: str):
+        pass
+
+
+class StatusBarChannel(Channel):
+    def __init__(self, window: QMainWindow):
+        self.window = window
+
+    def send(self, title, text):
+        self.window.statusBar().showMessage(
+            f"{title}: {text}", 5000
+        )
+
+
+
+class MessageBoxChannel(Channel):
+    def __init__(self, parent: QWidget):
+        self.parent = parent
+
+    def send(self, title, text):
+        QMessageBox.information(self.parent, title, text)
+
+
+
+class LabelChannel(Channel):
+    def __init__(self, label: QLabel):
+        self.label = label
+
+    def send(self, title, text):
+        self.label.setText(f"<b>{title}</b><br>{text}")
+
+
+
+class Notifier(ABC):
+    def __init__(self, channel: Channel):
+        self.channel = channel
+
+    @abstractmethod
+    def send(self):
+        pass
+
+
+
+class SimpleNotifier(Notifier):
+    def send(self):
+        self.channel.send(
+            "Қарапайым хабарлама",
+            "Бұл қарапайым хабарлама!"
+        )
+
+
+
+class UrgentNotifier(Notifier):
+    def send(self):
+        self.channel.send(
+            "ШҰҒЫЛ!",
+            "Маңызды! Дереу назар аударыңыз!"
+        )
+
+
+# Еске салу хабарламасы
+class ReminderNotifier(Notifier):
+    def send(self):
+        self.channel.send(
+            "Еске салу",
+            "Жоспарланған тапсырманы орындауды ұмытпаңыз!"
+        )
+
+
+
+class MainWindow(QMainWindow):
+    def __init__(self):
+        super().__init__()
+
+        self.setWindowTitle("Хабарлама жүйесі")
+        self.setGeometry(300, 200, 400, 300)
+
+        self.label = QLabel("Хабарлама жоқ")
+
+        self.btn_simple = QPushButton("Қарапайым")
+        self.btn_urgent = QPushButton("Шұғыл")
+        self.btn_remind = QPushButton("Еске салу")
+
+        central = QWidget()
+        layout = QVBoxLayout(central)
+
+        for w in (
+            self.label,
+            self.btn_simple,
+            self.btn_urgent,
+            self.btn_remind
+        ):
+            layout.addWidget(w)
+
+        self.setCentralWidget(central)
+
+        self.setup_notifiers()
+
+    def setup_notifiers(self):
+
+
+        channel = LabelChannel(self.label)
+
+        # Notifier объектілерін құру
+        self.simple = SimpleNotifier(channel)
+        self.urgent = UrgentNotifier(channel)
+        self.reminder = ReminderNotifier(channel)
+
+        self.btn_simple.clicked.connect(self.simple.send)
+        self.btn_urgent.clicked.connect(self.urgent.send)
+        self.btn_remind.clicked.connect(self.reminder.send)
+
+
+if __name__ == '__main__':
+    app = QApplication(sys.argv)
+
+    w = MainWindow()
+    w.show()
+
+    sys.exit(app.exec())
