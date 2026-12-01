@@ -70,7 +70,6 @@ class UrgentNotifier(Notifier):
         )
 
 
-# Еске салу хабарламасы
 class ReminderNotifier(Notifier):
     def send(self):
         self.channel.send(
